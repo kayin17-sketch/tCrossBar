@@ -1,0 +1,289 @@
+-- Test harness for the FFXI macro bar changes.  Runs under LuaJIT with stubs
+-- for the Ashita API (d3d8, ffi, gdifonts, updaters, settings, bindings).
+
+-- Usage: luajit tests/test_ffxi.lua [repo_root]   (default: current directory)
+local base = (arg and arg[1]) or '.'
+if base:sub(-1) ~= '/' then base = base .. '/' end
+package.path = base .. '?.lua;' .. package.path
+
+--Ashita's T{} helper (constructor + append/contains).
+local function wrapT(t)
+    t = t or {}
+    return setmetatable(t, { __index = {
+        append = function(self, v) table.insert(self, v) end,
+        contains = function(self, v) for _,x in ipairs(self) do if x == v then return true end end return false end,
+    } })
+end
+T = function(t) return wrapT(t) end
+
+function Error(text) print('[ERR] ' .. tostring(text)) end
+function Message(text) print('[MSG] ' .. tostring(text)) end
+
+--Stubbed modules (package.loaded so require() picks them up deterministically).
+package.loaded['d3d8'] = {
+    D3DCOLOR_ARGB = function(a, r, g, b) return a * 16777216 + r * 65536 + g * 256 + b end,
+    get_device = function() return nil end,
+    gc_safe_release = function(o) return o end,
+}
+
+do
+    local ffi = {}
+    local spriteObj = { Begin = function() end, End = function() end, Draw = function() end }
+    ffi.new = function(t, v)
+        if t == 'D3DXVECTOR2' then return { x = (v and v[1]) or 0, y = (v and v[2]) or 0 } end
+        if t == 'RECT' then return { left = v[1], top = v[2], right = v[3], bottom = v[4] } end
+        if string.find(t, 'ID3DXSprite') then
+            return setmetatable({}, { __index = function(_, k) if k == 0 then return spriteObj end end })
+        end
+        return {}
+    end
+    ffi.C = { D3DXCreateSprite = function(dev, arr) arr[0] = arr[0] or {}; return 0 end, S_OK = 0 }
+    ffi.cast = function(t, p) return p end
+    package.loaded['ffi'] = ffi
+end
+
+package.loaded['gdifonts.include'] = {
+    create_object = function(data, autosize)
+        return {
+            settings = data,
+            OffsetX = data.OffsetX or 0,
+            OffsetY = data.OffsetY or 0,
+            text = '',
+            set_text = function(self, t) self.text = t end,
+            get_texture = function(self) return nil, { left = 0, right = 10 } end,
+        }
+    end,
+}
+
+package.loaded['gdifonts.encoding'] = { UTF8_To_ShiftJIS = function(s) return s end }
+
+for _, name in ipairs({ 'ability', 'command', 'empty', 'item', 'spell', 'trust', 'weaponskill' }) do
+    package.loaded['updaters.' .. name] = {
+        New = function(self)
+            return {
+                Initialize = function(s, ...) end,
+                Tick = function(s) end,
+                Destroy = function(s) end,
+            }
+        end,
+    }
+end
+
+--Globals the addon expects.
+gSettings = {
+    SinglePosition = { 100, 200 },
+    DoublePosition = { 500, 300 },
+    ClickToActivate = true,
+    ShowEmpty = true,
+    ShowFrame = true,
+    ShowCost = true,
+    ShowRecast = true,
+    ShowName = true,
+    ShowHotkey = false,
+    ShowFade = true,
+    ShowCross = true,
+    ShowTrigger = true,
+    ShowReadyPulse = false,
+    ReadyPulseHz = 1.0,
+    ReadyPulseMinAlpha = 0.45,
+    ShowSkillchainIcon = true,
+    ShowSkillchainAnimation = true,
+    ShowSinglePalette = false,
+    ShowPalette = true,
+    TriggerDuration = 0.25,
+}
+
+local saveCount = 0
+settings = { save = function() saveCount = saveCount + 1 end }
+
+gBindings = {
+    GetFormattedBindings = function() return {} end,
+    GetDisplayText = function() return 'Base' end,
+}
+
+gTextureCache = { GetTexture = function() return nil end }
+
+gSingleDisplay = nil
+gDoubleDisplay = nil
+
+--Load the real addon modules.
+local SingleDisplay = require('singledisplay')
+local DoubleDisplay = require('doubledisplay')
+gSingleDisplay = SingleDisplay
+gDoubleDisplay = DoubleDisplay
+
+local layout = assert(loadfile(base .. 'resources/layouts/ffxi.lua'))()
+
+--Mimic PrepareLayout: DragHandle dimensions come from its texture entry.
+layout.Single.DragHandle.Width = 26
+layout.Single.DragHandle.Height = 26
+layout.Double.DragHandle.Width = 26
+layout.Double.DragHandle.Height = 26
+
+local failures = 0
+local function check(name, cond)
+    if cond then
+        print('ok   - ' .. name)
+    else
+        failures = failures + 1
+        print('FAIL - ' .. name)
+    end
+end
+
+--------------------------------------------------------------------------
+-- 1. Layout geometry
+--------------------------------------------------------------------------
+check('Single has exactly 8 elements', #layout.Single.Elements == 8)
+
+local rowOk, prev = true, nil
+for i, e in ipairs(layout.Single.Elements) do
+    if e.OffsetY ~= 0 then rowOk = false end
+    if prev ~= nil and e.OffsetX ~= prev + 50 then rowOk = false end
+    prev = e.OffsetX
+end
+check('Single elements form ONE horizontal row (50px spacing)', rowOk)
+check('Single Panel.Width fits the row (7*50+44=394)', layout.Single.Panel.Width == 394)
+check('Single Panel.Height is one frame tall (44)', layout.Single.Panel.Height == 44)
+
+check('Double has 16 elements', #layout.Double.Elements == 16)
+check('Double row 1 at OffsetY=0, row 2 at OffsetY=58',
+    layout.Double.Elements[1].OffsetY == 0 and layout.Double.Elements[8].OffsetY == 0
+    and layout.Double.Elements[9].OffsetY == 58 and layout.Double.Elements[16].OffsetY == 58)
+
+local classic = assert(loadfile(base .. 'resources/layouts/classic.lua'))()
+check('classic layout still loads (8 single / 16 double)',
+    #classic.Single.Elements == 8 and #classic.Double.Elements == 16)
+
+--------------------------------------------------------------------------
+-- 2. SingleDisplay initialization
+--------------------------------------------------------------------------
+SingleDisplay:Initialize(layout.Single)
+check('SingleDisplay is valid', SingleDisplay.Valid == true)
+check('AllowDrag defaults to true (FFXI-style grab-and-move)', SingleDisplay.AllowDrag == true)
+check('Not visible before first Render', SingleDisplay.Visible == false)
+
+local groupsOk = true
+for group = 1, 6 do
+    for i = 1, 8 do
+        local e = SingleDisplay.ElementGroups[group][i]
+        if e.OffsetY ~= 0 then groupsOk = false end
+        if e.PositionX ~= 100 + (i - 1) * 50 then groupsOk = false end
+        if e.PositionY ~= 200 then groupsOk = false end
+        if e.HitBox.MinX ~= e.PositionX + 2 or e.HitBox.MaxX ~= e.PositionX + 42 then groupsOk = false end
+        if e.HitBox.MinY ~= e.PositionY + 2 or e.HitBox.MaxY ~= e.PositionY + 42 then groupsOk = false end
+    end
+end
+check('All 6 groups: icons positioned in one row with correct hitboxes', groupsOk)
+
+--------------------------------------------------------------------------
+-- 3. HitTest
+--------------------------------------------------------------------------
+SingleDisplay:Render(1)
+check('Visible after Render(1)', SingleDisplay.Visible == true)
+
+local hit, idx = SingleDisplay:HitTest(122, 222)
+check('HitTest icon 1', hit == true and idx == 1)
+hit, idx = SingleDisplay:HitTest(100 + 100 + 22, 222)
+check('HitTest icon 3', hit == true and idx == 3)
+hit, idx = SingleDisplay:HitTest(100 + 350 + 22, 222)
+check('HitTest icon 8 (last in row)', hit == true and idx == 8)
+hit = SingleDisplay:HitTest(50, 50)
+check('HitTest outside panel returns false', hit == false)
+hit, idx = SingleDisplay:HitTest(145, 222)
+check('HitTest in the gap between icons returns index 0', hit == true and idx == 0)
+
+--------------------------------------------------------------------------
+-- 4. DragTest (visibility gating + whole-panel grab)
+--------------------------------------------------------------------------
+check('DragTest inside panel', SingleDisplay:DragTest({ x = 300, y = 220 }) == true)
+check('DragTest outside panel', SingleDisplay:DragTest({ x = 300, y = 400 }) == false)
+check('DragTest on the drag handle icon', SingleDisplay:DragTest({ x = 100 + 368 + 13, y = 200 - 28 + 13 }) == true)
+
+SingleDisplay:Render(0)
+check('Not visible after Render(0)', SingleDisplay.Visible == false)
+check('DragTest false while bar is hidden', SingleDisplay:DragTest({ x = 300, y = 220 }) == false)
+SingleDisplay:Render(1)
+
+--------------------------------------------------------------------------
+-- 5. Drag moves the bar and saves settings
+--------------------------------------------------------------------------
+local before = saveCount
+SingleDisplay:HandleMouse({ message = 513, x = 300, y = 220, blocked = false })
+SingleDisplay:HandleMouse({ message = 512, x = 310, y = 240, blocked = false })
+SingleDisplay:HandleMouse({ message = 514, x = 310, y = 240, blocked = false })
+check('Drag moved position by the mouse delta (10, 20)',
+    gSettings.SinglePosition[1] == 110 and gSettings.SinglePosition[2] == 220)
+check('Drag saved settings once', saveCount == before + 1)
+check('Elements follow the drag', SingleDisplay.ElementGroups[1][1].PositionX == 110
+    and SingleDisplay.ElementGroups[1][1].PositionY == 220)
+
+--------------------------------------------------------------------------
+-- 6. Click (press+release without movement) activates the macro
+--------------------------------------------------------------------------
+gSettings.SinglePosition = { 100, 200 }
+SingleDisplay:UpdatePosition()
+SingleDisplay:Render(1)
+
+local e3 = SingleDisplay.ElementGroups[1][3]
+e3.Activation = 0
+SingleDisplay:HandleMouse({ message = 513, x = 222, y = 222, blocked = false })
+SingleDisplay:HandleMouse({ message = 514, x = 222, y = 222, blocked = false })
+check('Click without drag activates the macro under the cursor', e3.Activation > 0)
+
+--------------------------------------------------------------------------
+-- 7. AllowDrag = false -> click activates on press (legacy behavior)
+--------------------------------------------------------------------------
+SingleDisplay.AllowDrag = false
+e3.Activation = 0
+SingleDisplay:HandleMouse({ message = 513, x = 222, y = 222, blocked = false })
+check('AllowDrag=false: click activates on mouse-down', e3.Activation > 0)
+SingleDisplay.AllowDrag = true
+
+--------------------------------------------------------------------------
+-- 8. DoubleDisplay: two rows, drag, and row-2 click routes to state 2
+--------------------------------------------------------------------------
+DoubleDisplay:Initialize(layout.Double)
+check('DoubleDisplay is valid', DoubleDisplay.Valid == true)
+check('Double AllowDrag defaults to true', DoubleDisplay.AllowDrag == true)
+
+local rowsOk = true
+for i = 1, 8 do
+    local e = DoubleDisplay.Elements[i]
+    if e.OffsetY ~= 0 or e.PositionY ~= 300 then rowsOk = false end
+    if e.PositionX ~= 500 + (i - 1) * 50 then rowsOk = false end
+end
+for i = 9, 16 do
+    local e = DoubleDisplay.Elements[i]
+    if e.OffsetY ~= 58 or e.PositionY ~= 358 then rowsOk = false end
+    if e.PositionX ~= 500 + (i - 9) * 50 then rowsOk = false end
+end
+check('Double: two rows of 8 at correct positions', rowsOk)
+
+DoubleDisplay:Render(1)
+check('Double visible after Render', DoubleDisplay.Visible == true)
+
+DoubleDisplay:HandleMouse({ message = 513, x = 600, y = 320, blocked = false })
+DoubleDisplay:HandleMouse({ message = 512, x = 600, y = 350, blocked = false })
+DoubleDisplay:HandleMouse({ message = 514, x = 600, y = 350, blocked = false })
+check('Double drag moved position vertically by the mouse delta',
+    gSettings.DoublePosition[1] == 500 and gSettings.DoublePosition[2] == 330)
+
+gSettings.DoublePosition = { 500, 300 }
+DoubleDisplay:UpdatePosition()
+DoubleDisplay:Render(1)
+
+local e10 = SingleDisplay.ElementGroups[2][2]
+e10.Activation = 0
+--Row 2, icon 2 of the double display: x = 500+50+22 = 572, y = 300+58+22 = 380
+DoubleDisplay:HandleMouse({ message = 513, x = 572, y = 380, blocked = false })
+DoubleDisplay:HandleMouse({ message = 514, x = 572, y = 380, blocked = false })
+check('Double click on row-2 icon routes to L2/R2 state 2 macro 2', e10.Activation > 0)
+
+--------------------------------------------------------------------------
+print('')
+if failures == 0 then
+    print('ALL TESTS PASSED')
+else
+    print(failures .. ' FAILURE(S)')
+end
+os.exit(failures == 0 and 0 or 1)

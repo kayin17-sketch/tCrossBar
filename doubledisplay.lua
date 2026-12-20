@@ -21,12 +21,20 @@ function DoubleDisplay:Destroy()
     self.Layout = nil;
     self.Elements = T{};
     self.Valid = false;
+    self.Visible = false;
 end
 
 function DoubleDisplay:Initialize(layout)
     self.Layout = layout;
     self.PaletteDisplay = nil;
     self.Elements = T{};
+    self.Visible = false;
+
+    --Drag is enabled by default: the bar behaves like the FFXI macro bar
+    --(grab it anywhere to move it up/down).  The config menu can toggle it off.
+    if (self.AllowDrag == nil) then
+        self.AllowDrag = true;
+    end
 
     local position = gSettings.DoublePosition;
     for group = 0,1 do
@@ -74,8 +82,10 @@ local vec_font_scale = ffi.new('D3DXVECTOR2', { 1.0, 1.0, });
 local vec_position = ffi.new('D3DXVECTOR2', { 0, 0, });
 function DoubleDisplay:Render(macroState, forceSingle)
     if (self.Valid == false) then
+        self.Visible = false;
         return;
     end
+    self.Visible = true;
 
     local pos = gSettings.DoublePosition;
     local sprite = self.Sprite;
@@ -148,9 +158,22 @@ end
 
 local dragPosition = { 0, 0 };
 local dragActive = false;
+local dragMoved = 0;
 function DoubleDisplay:DragTest(e)
-    local handle = self.Layout.DragHandle;
+    if (self.Visible == false) then
+        return false;
+    end
+
     local pos = gSettings.DoublePosition;
+
+    --The whole panel is grabbable, FFXI macro bar style.
+    if (e.x >= pos[1]) and (e.x <= (pos[1] + self.Layout.Panel.Width)) and
+       (e.y >= pos[2]) and (e.y <= (pos[2] + self.Layout.Panel.Height)) then
+        return true;
+    end
+
+    --The drag handle icon is grabbable too.
+    local handle = self.Layout.DragHandle;
     local minX = pos[1] + handle.OffsetX;
     local maxX = minX + handle.Width;
     if (e.x < minX) or (e.x > maxX) then
@@ -171,15 +194,32 @@ function DoubleDisplay:HandleMouse(e)
         local pos = gSettings.DoublePosition;
         pos[1] = pos[1] + (e.x - dragPosition[1]);
         pos[2] = pos[2] + (e.y - dragPosition[2]);
+        dragMoved = dragMoved + math.abs(e.x - dragPosition[1]) + math.abs(e.y - dragPosition[2]);
         dragPosition[1] = e.x;
         dragPosition[2] = e.y;
         self:UpdatePosition();
+        e.blocked = true;
         if (e.message == 514) or (not self.AllowDrag) then
             dragActive = false;
             settings.save();
+            --If the mouse barely moved, treat the press as a click and fire the macro.
+            if (dragMoved <= 8) and (gSettings.ClickToActivate) then
+                local hit, element = self:HitTest(dragPosition[1], dragPosition[2]);
+                if element ~= nil then
+                    if (element > 8) then
+                        gSingleDisplay:Activate(2, element - 8);
+                    else
+                        gSingleDisplay:Activate(1, element);
+                    end
+                end
+            end
         end
-    elseif (self.AllowDrag) and (e.message == 513) and self:DragTest(e) then
+        return;
+    end
+
+    if (self.AllowDrag) and (e.message == 513) and self:DragTest(e) then
         dragActive = true;
+        dragMoved = 0;
         dragPosition[1] = e.x;
         dragPosition[2] = e.y;
         e.blocked = true;

@@ -1,6 +1,16 @@
 # tCrossBar
 tCrossBar is an interface for binding and visualizing macros more easily.  It uses visual elements to display as much information as possible, and is highly customizable in appearance.  Many features are familiar from tHotBar, but the interface is based around controller usage.
 
+## FFXI Macro Bar Mode (this fork)
+
+This fork defaults to an FFXI-style macro bar:
+
+- **Single row**: the bundled `ffxi` layout places all 8 macro icons in one horizontal row, just like the FFXI macro bar.
+- **One bar at a time**: with `LTRT Mode = Single` and `Always Show Double` off, holding L2 shows the L2 bar and holding R2 shows the R2 bar -- never both at once.
+- **Drag to move**: grab the bar anywhere and drag it up/down (or anywhere else), exactly like the FFXI macro bar.  A quick click without dragging still fires the macro under the cursor.  The `Allow Drag` / `End Drag` buttons in the config menu toggle dragging on or off.
+
+If you already have settings from a previous tCrossBar version, open **/tc** and select the `ffxi` layout (Layouts tab) plus `LTRT Mode = Single` with `Always Show Double` unchecked (Behavior tab) to get this behavior.
+
 ## How To Install
 Download the release zip. Extract directly to your Ashita directory(the folder with ashita-cli.exe in it!). Everything should fall into place. tRenderer is no longer a part of tCrossBar. You can just load the addon now.
 

@@ -388,10 +388,9 @@ function exposed:Render()
         self.ForceDisplay = state.DragTarget;
     else
         self.ForceDisplay = nil;
-        if (state.DragTarget ~= nil) then
-            state.DragTarget.AllowDrag = false;
-            state.DragTarget = nil;
-        end
+        --AllowDrag is a persistent mode (toggled by the Allow Drag / End Drag
+        --buttons), so it is intentionally preserved when the menu closes.
+        state.DragTarget = nil;
     end
 end
 

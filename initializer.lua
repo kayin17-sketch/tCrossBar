@@ -27,9 +27,9 @@ end
 --Initialize settings..
 local defaultSettings = T{
     --Layouts tab..
-    SingleLayout = 'classic',
+    SingleLayout = 'ffxi',
     SingleScale = 1.0,
-    DoubleLayout = 'classic',
+    DoubleLayout = 'ffxi',
     DoubleScale = 1.0,
     TriggerDuration = 0.25,
     ShowEmpty = true,
@@ -58,8 +58,8 @@ local defaultSettings = T{
     DefaultSelectTarget = false,
     EnableDoubleTap = true,
     EnablePriority = true,
-    ShowDoubleDisplay = true,
-    LTRTMode = 'FullDouble',
+    ShowDoubleDisplay = false,
+    LTRTMode = 'Single',
     SwapToSingleDisplay = false,
     AllowInventoryPassthrough = true,
 
