@@ -29,7 +29,15 @@ require('common');
 local jit = require('jit');
 jit.off();
 local chat = require('chat');
-local gdi  = require('gdifonts.include');
+
+--gdifonts ships as a git submodule.  A plain ZIP download leaves it empty,
+--so fail with a readable hint instead of a bare require traceback.
+local gdi_ok, gdi = pcall(require, 'gdifonts.include');
+if (not gdi_ok) then
+    local color = ('\30%c'):format(68);
+    print(chat.header(addon.name) .. color .. 'gdifonts not found!  The gdifonts folder must sit inside addons/' .. addon.name .. '.  Run "git submodule update --init --recursive", or use the release zip (it bundles gdifonts).' .. '\30\01');
+    return;
+end
 
 function Error(text)
     local color = ('\30%c'):format(68);
