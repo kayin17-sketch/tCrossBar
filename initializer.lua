@@ -40,6 +40,7 @@ local defaultSettings = T{
     ShowName = true,
     ShowRecast = true,
     ShowHotkey = false,
+    ShowShortcut = true,
     ShowSkillchainIcon = true,
     ShowSkillchainAnimation = true,
     ShowTrigger = true,

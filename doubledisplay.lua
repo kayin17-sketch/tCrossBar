@@ -43,6 +43,9 @@ function DoubleDisplay:Initialize(layout)
             local newElement = Element:New(GetButtonAlias(group + 1, macro), layout, layout.Elements[index].HotkeyLabel);
             newElement.OffsetX = layout.Elements[index].OffsetX;
             newElement.OffsetY = layout.Elements[index].OffsetY;
+            --Which physical button fires this slot (drawn in the corner).
+            newElement.SlotIndex = macro;
+            newElement.SlotGroup = group + 1;
             newElement:SetPosition(position);
             self.Elements:append(newElement);
         end

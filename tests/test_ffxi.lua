@@ -91,7 +91,18 @@ gSettings = {
     ShowSinglePalette = false,
     ShowPalette = true,
     TriggerDuration = 0.25,
+    --Active controller mapping (xbox defaults), as InitializeControls builds it.
+    Controls = {
+        xbox = {
+            Macro1 = 'Dpad_Up', Macro2 = 'Dpad_Right', Macro3 = 'Dpad_Down', Macro4 = 'Dpad_Left',
+            Macro5 = 'Y', Macro6 = 'B', Macro7 = 'A', Macro8 = 'X',
+            ComboLeft = 'L2', ComboRight = 'R2',
+        },
+    },
 }
+
+--The controller object the addon exposes; Layout.Name keys into gSettings.Controls.
+gController = { Layout = { Name = 'xbox' } }
 
 local saveCount = 0
 settings = { save = function() saveCount = saveCount + 1 end }
@@ -278,6 +289,85 @@ e10.Activation = 0
 DoubleDisplay:HandleMouse({ message = 513, x = 572, y = 380, blocked = false })
 DoubleDisplay:HandleMouse({ message = 514, x = 572, y = 380, blocked = false })
 check('Double click on row-2 icon routes to L2/R2 state 2 macro 2', e10.Activation > 0)
+
+--------------------------------------------------------------------------
+-- 9. Shortcut labels (controller button in the bottom-left corner)
+--------------------------------------------------------------------------
+check('Single layout defines a Shortcut text object', type(layout.Single.Shortcut) == 'table')
+check('Double layout defines a Shortcut text object', type(layout.Double.Shortcut) == 'table')
+
+local sc = layout.Single.Shortcut
+check('Shortcut sits bottom-left inside the 44px button, left-aligned',
+    sc.OffsetX >= 0 and sc.OffsetX <= 6 and sc.OffsetY >= 26 and sc.font_alignment == 0)
+check('Shortcut stays inside the icon area (2..42)',
+    sc.OffsetX >= layout.Single.Icon.OffsetX and
+    (sc.OffsetY + sc.font_height) <= (layout.Single.Icon.OffsetY + layout.Single.Icon.Height) + 4)
+check('Recast moved out of the bottom-left corner (top-right, right-aligned)',
+    layout.Single.Recast.OffsetY <= 4 and layout.Single.Recast.font_alignment == 2
+    and layout.Double.Recast.OffsetY <= 4 and layout.Double.Recast.font_alignment == 2)
+
+check('SingleDisplay elements know their slot index',
+    SingleDisplay.ElementGroups[1][1].SlotIndex == 1
+    and SingleDisplay.ElementGroups[1][3].SlotIndex == 3
+    and SingleDisplay.ElementGroups[1][8].SlotIndex == 8
+    and SingleDisplay.ElementGroups[2][3].SlotIndex == 3)
+check('DoubleDisplay elements know slot and row',
+    DoubleDisplay.Elements[1].SlotIndex == 1 and DoubleDisplay.Elements[1].SlotGroup == 1
+    and DoubleDisplay.Elements[8].SlotIndex == 8 and DoubleDisplay.Elements[8].SlotGroup == 1
+    and DoubleDisplay.Elements[10].SlotIndex == 2 and DoubleDisplay.Elements[10].SlotGroup == 2
+    and DoubleDisplay.Elements[16].SlotIndex == 8 and DoubleDisplay.Elements[16].SlotGroup == 2)
+
+check('GetShortcutLabel pretty-prints dpad buttons',
+    SingleDisplay.ElementGroups[1][1]:GetShortcutLabel() == '↑'
+    and SingleDisplay.ElementGroups[1][3]:GetShortcutLabel() == '↓'
+    and SingleDisplay.ElementGroups[1][4]:GetShortcutLabel() == '←')
+check('GetShortcutLabel passes face buttons through as-is',
+    SingleDisplay.ElementGroups[1][5]:GetShortcutLabel() == 'Y'
+    and SingleDisplay.ElementGroups[1][7]:GetShortcutLabel() == 'A')
+
+--Render path: a bound element gets its label written onto the Shortcut font object.
+local noopSprite = { Begin = function() end, End = function() end, Draw = function() end }
+local e3 = SingleDisplay.ElementGroups[1][3]
+e3:UpdateBinding({ ActionType = 'Spell', Label = 'Fire', Image = 'fire.png' })
+e3.FontObjects.Shortcut.text = ''
+e3:RenderText(noopSprite)
+check('RenderText writes the shortcut label onto the button', e3.FontObjects.Shortcut.text == '↓')
+
+--Remapped controller (DualSense): Macro5 = Triangle -> '△'.
+gController.Layout.Name = 'dualsense'
+gSettings.Controls.dualsense = {
+    Macro1 = 'Dpad_Up', Macro2 = 'Dpad_Right', Macro3 = 'Dpad_Down', Macro4 = 'Dpad_Left',
+    Macro5 = 'Triangle', Macro6 = 'Circle', Macro7 = 'Cross', Macro8 = 'Square',
+}
+check('Shortcut labels follow the active controller layout',
+    SingleDisplay.ElementGroups[1][5]:GetShortcutLabel() == '△'
+    and SingleDisplay.ElementGroups[1][8]:GetShortcutLabel() == '□')
+gController.Layout.Name = 'xbox'
+
+--Master toggle off -> label untouched.
+gSettings.ShowShortcut = false
+e3.FontObjects.Shortcut.text = 'KEEP'
+e3:RenderText(noopSprite)
+check('ShowShortcut=false hides the label', e3.FontObjects.Shortcut.text == 'KEEP')
+gSettings.ShowShortcut = nil  -- configs saved before this setting: nil means ON
+
+--Empty slots still show their button (ShowEmpty is on in the stub).
+local e8 = SingleDisplay.ElementGroups[1][8]
+e8.Binding = nil
+e8.FontObjects.Shortcut.text = ''
+e8:RenderText(noopSprite)
+check('Empty slot still shows its shortcut label', e8.FontObjects.Shortcut.text == 'X')
+
+--No controller info -> no label, no crash.
+e8.FontObjects.Shortcut.text = ''
+local savedController = gController
+gController = nil
+e8:RenderText(noopSprite)
+check('Missing controller mapping leaves the label empty', e8.FontObjects.Shortcut.text == '')
+gController = savedController
+
+--Layouts without a Shortcut entry (classic) create no Shortcut font object.
+check('classic layout has no Shortcut object (unaffected)', classic.Single.Shortcut == nil)
 
 --------------------------------------------------------------------------
 print('')

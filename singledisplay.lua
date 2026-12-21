@@ -43,6 +43,9 @@ function SingleDisplay:Initialize(layout)
             local newElement = Element:New(GetButtonAlias(group, macro), layout);
             newElement.OffsetX = layout.Elements[macro].OffsetX;
             newElement.OffsetY = layout.Elements[macro].OffsetY;
+            --Which physical button fires this slot (drawn in the corner).
+            newElement.SlotIndex = macro;
+            newElement.SlotGroup = group;
             newElement:SetPosition(position);
             self.ElementGroups[group]:append(newElement);
         end

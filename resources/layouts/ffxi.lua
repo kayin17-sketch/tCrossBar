@@ -15,6 +15,11 @@
         3. Dpad Down    7. Button Down
         4. Dpad Left    8. Button Left
     Must remain 8 objects per row.
+
+    Each button also carries a Shortcut label in its bottom-left corner:
+    the physical controller button that fires the slot (↑ ↓ ← →, Y, B,
+    A, X...).  Recast timers moved to the top-right corner so the two
+    labels never overlap.
 ]]--
 
 local SPACING = 50;   -- Horizontal distance between icons (44px frame + 6px gap).
@@ -109,6 +114,26 @@ return {
             OffsetX = 2,
             OffsetY = 2,
         },
+
+        --The controller button that fires this slot's macro (↑ ↓ ← →,
+        --Y, B, A, X...).  Drawn in the bottom-left corner of the button,
+        --on top of the icon.  Only the FFXI layout defines this object;
+        --layouts without a Shortcut entry simply don't show it.
+        Shortcut = {
+            box_height = 0,
+            box_width = 0,
+            font_alignment = 0,
+            font_color = 0xFFFFFFFF,
+            font_family = 'Arial',
+            font_flags = 0,
+            font_height = 10,
+            gradient_color = 0x00000000,
+            gradient_style = 0,
+            outline_color = 0xFF000000,
+            outline_width = 1,
+            OffsetX = 3,
+            OffsetY = 30,
+        },
         Cost = {
             box_height = 0,
             box_width = 0,
@@ -127,7 +152,7 @@ return {
         Recast = {
             box_height = 0,
             box_width = 0,
-            font_alignment = 0,
+            font_alignment = 2,
             font_color = 0xFFBFCC04,
             font_family = 'Arial',
             font_flags = 0,
@@ -136,8 +161,8 @@ return {
             gradient_style = 0,
             outline_color = 0xFF000000,
             outline_width = 2,
-            OffsetX = 2,
-            OffsetY = 31,
+            OffsetX = 42,
+            OffsetY = 2,
         },
         Name = {
             box_height = 0,
@@ -273,6 +298,24 @@ return {
             OffsetX = 2,
             OffsetY = 2,
         },
+
+        --See the Shortcut object in the Single layout above: same label,
+        --same bottom-left corner, for both rows of the double display.
+        Shortcut = {
+            box_height = 0,
+            box_width = 0,
+            font_alignment = 0,
+            font_color = 0xFFFFFFFF,
+            font_family = 'Arial',
+            font_flags = 0,
+            font_height = 10,
+            gradient_color = 0x00000000,
+            gradient_style = 0,
+            outline_color = 0xFF000000,
+            outline_width = 1,
+            OffsetX = 3,
+            OffsetY = 30,
+        },
         Cost = {
             box_height = 0,
             box_width = 0,
@@ -291,7 +334,7 @@ return {
         Recast = {
             box_height = 0,
             box_width = 0,
-            font_alignment = 0,
+            font_alignment = 2,
             font_color = 0xFFBFCC04,
             font_family = 'Arial',
             font_flags = 0,
@@ -300,8 +343,8 @@ return {
             gradient_style = 0,
             outline_color = 0xFF000000,
             outline_width = 2,
-            OffsetX = 2,
-            OffsetY = 31,
+            OffsetX = 42,
+            OffsetY = 2,
         },
         Name = {
             box_height = 0,

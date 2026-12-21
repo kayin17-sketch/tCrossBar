@@ -81,6 +81,17 @@ Cierra `/tc` cuando termines.
   5. Botón Arriba (Y / Triángulo)  6. Botón Derecha (B / Círculo)
   7. Botón Abajo (A / X)  8. Botón Izquierda (X / Cuadrado)
 
+### Etiquetas de botón (shortcut)
+- Cada botón muestra **en su esquina de abajo a la izquierda** el botón del
+  mando que lo activa: **↑ ↓ ← →** (cruceta) e **Y / B / A / X** (frontales).
+- Las etiquetas siguen tu **mapeo de mando**: si remapeas un hueco a otro
+  botón, la etiqueta cambia sola (también con DualSense: △ ○ ✕ □).
+- Se ven también en los **huecos vacíos**, para saber qué botón ocupará
+  cada uno al asignar macros.
+- Se activan o desactivan en `/tc` → *Components* → **Shortcut**.
+- El temporizador de *recast* ahora se dibuja **arriba a la derecha**, para
+  que no se solape con la etiqueta del botón.
+
 ### Asignar macros (modo binding)
 - Mantén **L1+L2+R1+R2** a la vez → se abre la ventana de bindings.
 - Pulsa la combinación + hueco que quieras asignar y elige el macro.
@@ -118,6 +129,7 @@ Cierra `/tc` cuando termines.
 | Error de **`gdifonts`** al cargar (`require`) | El submodule viene vacío (ZIP sin git): `git submodule update --init --recursive`, o usa el ZIP de release (incluye gdifonts). |
 | Se ven **dos barras** | *Always Show Double* activado, o hay dos carpetas del addon (`crossbar` y `tCrossBar`) cargadas a la vez: deja solo una. |
 | La configuración "vuelve a lo de antes" | Los settings son **por personaje** (`config\tCrossBar\<personaje>_<servidor>\`): borra esa carpeta y reinicia Ashita para recuperar los defaults nuevos (ffxi + Single). |
+| **No se ven las etiquetas** de botón (↑↓←→, Y/B/A/X) | *Components* → **Shortcut** desactivado en `/tc`, o el layout activo no es `ffxi` (los layouts `classic`/`compact` no llevan etiqueta de shortcut). |
 
 ---
 
@@ -129,3 +141,4 @@ Cierra `/tc` cuando termines.
    Double off → *Controller*: tu mapeo + Apply.
 4. En el juego: **mantén L2** = barra 1, **mantén R2** = barra 2.
 5. **L1+L2+R1+R2** para asignar macros. Arrastra la barra para moverla.
+6. Cada botón muestra su **shortcut** (↑↓←→, Y/B/A/X) abajo a la izquierda.

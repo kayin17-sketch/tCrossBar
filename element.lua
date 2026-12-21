@@ -12,6 +12,15 @@ local updaters = {
     ['Weaponskill'] = require('updaters.weaponskill'),
 };
 
+--Pretty labels for the physical controller button that fires each macro
+--slot.  Anything not listed here is shown as-is (A, B, X, Y, LB, L2...).
+local shortcutLabels = {
+    Dpad_Up = '↑', Dpad_Down = '↓', Dpad_Left = '←', Dpad_Right = '→',
+    LStick_Up = 'LS↑', LStick_Down = 'LS↓', LStick_Left = 'LS←', LStick_Right = 'LS→',
+    RStick_Up = 'RS↑', RStick_Down = 'RS↓', RStick_Left = 'RS←', RStick_Right = 'RS→',
+    Triangle = '△', Circle = '○', Cross = '✕', Square = '□',
+};
+
 local function DoMacro(macro)
     for _,line in ipairs(macro) do
         local command, waitTime;
@@ -109,6 +118,17 @@ function Element:Initialize()
             obj.OffsetY = data.OffsetY;
             self.FontObjects[entry] = obj;
         end
+    end
+
+    --The controller-button shortcut label is a separate text object: it is
+    --not part of textOrder because it shows even on empty slots and is
+    --gated by its own global setting instead of per-binding flags.
+    local shortcutData = self.Layout.Shortcut;
+    if shortcutData then
+        local obj = gdi:create_object(shortcutData, true);
+        obj.OffsetX = shortcutData.OffsetX;
+        obj.OffsetY = shortcutData.OffsetY;
+        self.FontObjects.Shortcut = obj;
     end
 end
 
@@ -260,7 +280,59 @@ function Element:RenderIcon(sprite)
     end
 end
 
+--Resolves the physical controller button bound to this slot (Macro<N> in
+--the active controller mapping, honouring remaps) and returns its pretty
+--label, or nil when the information is unavailable.
+function Element:GetShortcutLabel()
+    local index = self.SlotIndex;
+    if (index == nil) or (gController == nil) or (gSettings == nil) then
+        return;
+    end
+    local layoutName = gController.Layout and gController.Layout.Name;
+    local controls = gSettings.Controls;
+    if (layoutName == nil) or (controls == nil) or (controls[layoutName] == nil) then
+        return;
+    end
+    local button = controls[layoutName]['Macro' .. index];
+    if (type(button) ~= 'string') or (button == '') then
+        return;
+    end
+    return shortcutLabels[button] or button;
+end
+
+--Draws the shortcut label in the button's corner (bottom-left in the FFXI
+--layout), on top of the icon.  Shown even for empty slots so you can see
+--which button will fire the macro once bound.
+function Element:RenderShortcut(sprite)
+    local obj = self.FontObjects and self.FontObjects.Shortcut;
+    if obj then
+        local visible = (gSettings.ShowShortcut ~= false) and
+            ((self.Binding ~= nil) or gSettings.ShowEmpty);
+        if visible then
+            local text = self:GetShortcutLabel();
+            if (type(text) == 'string') and (text ~= '') then
+                obj:set_text(text);
+                local texture, rect = obj:get_texture();
+                if (texture ~= nil) then
+                    local posX = obj.OffsetX + self.PositionX;
+                    if (obj.settings.font_alignment == 1) then
+                        vec_position.x = posX - (rect.right / 2);
+                    elseif (obj.settings.font_alignment == 2) then
+                        vec_position.x = posX - rect.right;
+                    else
+                        vec_position.x = posX;
+                    end
+                    vec_position.y = obj.OffsetY + self.PositionY;
+                    sprite:Draw(texture, rect, vec_font_scale, nil, 0.0, vec_position, d3dwhite);
+                end
+            end
+        end
+    end
+end
+
 function Element:RenderText(sprite)
+    self:RenderShortcut(sprite);
+
     if (self.Binding == nil) then
         return;
     end

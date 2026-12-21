@@ -270,6 +270,8 @@ function exposed:Render()
                     imgui.ShowHelp('Shows action recast timers.');
                     CheckBox('Hotkey', 'ShowHotkey');
                     imgui.ShowHelp('Shows hotkey labels.');
+                    CheckBox('Shortcut', 'ShowShortcut');
+                    imgui.ShowHelp('Shows the controller button that fires each macro in the corner of its icon (FFXI layout).');
                     CheckBox('Name', 'ShowName');
                     imgui.ShowHelp('Shows action names.');
                     CheckBox('Palette(Single)', 'ShowSinglePalette');
