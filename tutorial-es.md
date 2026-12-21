@@ -76,10 +76,10 @@ Cierra `/tc` cuando termines.
 - **Mantén R2** → aparece la **fila 2**.
 - Al soltar, la barra desaparece (modo `Single`: nunca se ven las dos juntas).
 - Con cada fila visible, los **botones frontales y la cruceta** activan el
-  macro de cada hueco. Orden de los huecos (1→8):
-  1. Cruceta Arriba  2. Cruceta Derecha  3. Cruceta Abajo  4. Cruceta Izquierda
-  5. Botón Arriba (Y / Triángulo)  6. Botón Derecha (B / Círculo)
-  7. Botón Abajo (A / X)  8. Botón Izquierda (X / Cuadrado)
+  macro de cada hueco. El orden de la barra replica la disposición física
+  del mando (de izquierda a derecha):
+  1. Cruceta Izquierda  2. Cruceta Abajo  3. Cruceta Derecha  4. Cruceta Arriba
+  5. X (Cuadrado)  6. A (Cruz ✕)  7. B (Círculo)  8. Y (Triángulo)
 
 ### Etiquetas de botón (shortcut)
 - Cada botón muestra **en su esquina de abajo a la izquierda** el botón del
@@ -107,6 +107,11 @@ Cierra `/tc` cuando termines.
 ### Mover la barra
 - **Arrastra la barra desde cualquier punto** (como la barra de macros de
   FFXI) hacia arriba/abajo donde la quieras. La posición se guarda sola.
+- La barra solo es visible mientras mantienes L2/R2 (modo `Single`), así
+  que para moverla tienes dos opciones:
+  1. **Mantén L2 o R2** (la barra aparece) y arrastra con el ratón.
+  2. `/tc` → *Layouts* → **Allow Drag**: la barra se fija visible y puedes
+     arrastrarla con el menú abierto; **End Drag** para terminar.
 - Un **clic rápido** sin arrastrar activa el macro del hueco (ClickToActivate).
 
 ### Otros

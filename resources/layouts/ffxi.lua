@@ -9,11 +9,12 @@
     Double: two rows of 8 (L2 row on top, R2 row underneath), used when
             'Always Show Double' is enabled.
 
-    Element order follows the default controller layout:
-        1. Dpad Up      5. Button Up
-        2. Dpad Right   6. Button Right
-        3. Dpad Down    7. Button Down
-        4. Dpad Left    8. Button Left
+    Element order follows the default controller layout (physical
+    arrangement, left to right on the bar):
+        1. Dpad Left    5. X
+        2. Dpad Down    6. A
+        3. Dpad Right   7. B
+        4. Dpad Up      8. Y
     Must remain 8 objects per row.
 
     Each button also carries a Shortcut label in its bottom-left corner:

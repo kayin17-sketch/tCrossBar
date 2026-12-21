@@ -92,10 +92,11 @@ gSettings = {
     ShowPalette = true,
     TriggerDuration = 0.25,
     --Active controller mapping (xbox defaults), as InitializeControls builds it.
+    --v2.24 slot order: dpad left/down/right/up, then X/A/B/Y.
     Controls = {
         xbox = {
-            Macro1 = 'Dpad_Up', Macro2 = 'Dpad_Right', Macro3 = 'Dpad_Down', Macro4 = 'Dpad_Left',
-            Macro5 = 'Y', Macro6 = 'B', Macro7 = 'A', Macro8 = 'X',
+            Macro1 = 'Dpad_Left', Macro2 = 'Dpad_Down', Macro3 = 'Dpad_Right', Macro4 = 'Dpad_Up',
+            Macro5 = 'X', Macro6 = 'A', Macro7 = 'B', Macro8 = 'Y',
             ComboLeft = 'L2', ComboRight = 'R2',
         },
     },
@@ -103,6 +104,9 @@ gSettings = {
 
 --The controller object the addon exposes; Layout.Name keys into gSettings.Controls.
 gController = { Layout = { Name = 'xbox' } }
+
+--Controller layout files read ashita.interface_version at load time.
+ashita = {}
 
 local saveCount = 0
 settings = { save = function() saveCount = saveCount + 1 end }
@@ -318,12 +322,12 @@ check('DoubleDisplay elements know slot and row',
     and DoubleDisplay.Elements[16].SlotIndex == 8 and DoubleDisplay.Elements[16].SlotGroup == 2)
 
 check('GetShortcutLabel pretty-prints dpad buttons',
-    SingleDisplay.ElementGroups[1][1]:GetShortcutLabel() == '↑'
-    and SingleDisplay.ElementGroups[1][3]:GetShortcutLabel() == '↓'
-    and SingleDisplay.ElementGroups[1][4]:GetShortcutLabel() == '←')
+    SingleDisplay.ElementGroups[1][1]:GetShortcutLabel() == '←'
+    and SingleDisplay.ElementGroups[1][3]:GetShortcutLabel() == '→'
+    and SingleDisplay.ElementGroups[1][4]:GetShortcutLabel() == '↑')
 check('GetShortcutLabel passes face buttons through as-is',
-    SingleDisplay.ElementGroups[1][5]:GetShortcutLabel() == 'Y'
-    and SingleDisplay.ElementGroups[1][7]:GetShortcutLabel() == 'A')
+    SingleDisplay.ElementGroups[1][5]:GetShortcutLabel() == 'X'
+    and SingleDisplay.ElementGroups[1][7]:GetShortcutLabel() == 'B')
 
 --Render path: a bound element gets its label written onto the Shortcut font object.
 local noopSprite = { Begin = function() end, End = function() end, Draw = function() end }
@@ -331,7 +335,7 @@ local e3 = SingleDisplay.ElementGroups[1][3]
 e3:UpdateBinding({ ActionType = 'Spell', Label = 'Fire', Image = 'fire.png' })
 e3.FontObjects.Shortcut.text = ''
 e3:RenderText(noopSprite)
-check('RenderText writes the shortcut label onto the button', e3.FontObjects.Shortcut.text == '↓')
+check('RenderText writes the shortcut label onto the button', e3.FontObjects.Shortcut.text == '→')
 
 --Remapped controller (DualSense): Macro5 = Triangle -> '△'.
 gController.Layout.Name = 'dualsense'
@@ -356,7 +360,7 @@ local e8 = SingleDisplay.ElementGroups[1][8]
 e8.Binding = nil
 e8.FontObjects.Shortcut.text = ''
 e8:RenderText(noopSprite)
-check('Empty slot still shows its shortcut label', e8.FontObjects.Shortcut.text == 'X')
+check('Empty slot still shows its shortcut label', e8.FontObjects.Shortcut.text == 'Y')
 
 --No controller info -> no label, no crash.
 e8.FontObjects.Shortcut.text = ''
@@ -368,6 +372,27 @@ gController = savedController
 
 --Layouts without a Shortcut entry (classic) create no Shortcut font object.
 check('classic layout has no Shortcut object (unaffected)', classic.Single.Shortcut == nil)
+
+--------------------------------------------------------------------------
+-- 10. Controller slot order mirrors the physical controller
+--------------------------------------------------------------------------
+local xboxDefaults = assert(loadfile(base .. 'resources/controllers/xbox.lua'))().Defaults
+check('Xbox defaults: dpad left/down/right/up then X/A/B/Y',
+    xboxDefaults.Macro1 == 'Dpad_Left' and xboxDefaults.Macro2 == 'Dpad_Down'
+    and xboxDefaults.Macro3 == 'Dpad_Right' and xboxDefaults.Macro4 == 'Dpad_Up'
+    and xboxDefaults.Macro5 == 'X' and xboxDefaults.Macro6 == 'A'
+    and xboxDefaults.Macro7 == 'B' and xboxDefaults.Macro8 == 'Y')
+
+local dsDefaults = assert(loadfile(base .. 'resources/controllers/dualsense.lua'))().Defaults
+check('DualSense defaults: Square/Cross/Circle/Triangle (left/bottom/right/top)',
+    dsDefaults.Macro1 == 'Dpad_Left' and dsDefaults.Macro5 == 'Square'
+    and dsDefaults.Macro6 == 'Cross' and dsDefaults.Macro7 == 'Circle'
+    and dsDefaults.Macro8 == 'Triangle')
+
+local spDefaults = assert(loadfile(base .. 'resources/controllers/switchpro.lua'))().Defaults
+check('SwitchPro defaults: X/B/A/Y (left/bottom/right/top)',
+    spDefaults.Macro5 == 'X' and spDefaults.Macro6 == 'B'
+    and spDefaults.Macro7 == 'A' and spDefaults.Macro8 == 'Y')
 
 --------------------------------------------------------------------------
 print('')

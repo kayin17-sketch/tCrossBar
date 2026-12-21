@@ -208,14 +208,14 @@ local layout = {
 
     --Default controls until user configures bindings.  Must exact match strings in ButtonMap.    
     Defaults = {
-        Macro1 = 'Dpad_Up',
-        Macro2 = 'Dpad_Right',
-        Macro3 = 'Dpad_Down',
-        Macro4 = 'Dpad_Left',
-        Macro5 = 'Triangle',
-        Macro6 = 'Circle',
-        Macro7 = 'Cross',
-        Macro8 = 'Square',
+        Macro1 = 'Dpad_Left',
+        Macro2 = 'Dpad_Down',
+        Macro3 = 'Dpad_Right',
+        Macro4 = 'Dpad_Up',
+        Macro5 = 'Square',
+        Macro6 = 'Cross',
+        Macro7 = 'Circle',
+        Macro8 = 'Triangle',
         ComboLeft = 'L2',
         ComboRight = 'R2',
         PreviousPalette = 'L1',

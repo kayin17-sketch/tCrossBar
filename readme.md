@@ -9,6 +9,7 @@ This fork defaults to an FFXI-style macro bar:
 - **One bar at a time**: with `LTRT Mode = Single` and `Always Show Double` off, holding L2 shows the L2 bar and holding R2 shows the R2 bar -- never both at once.
 - **Drag to move**: grab the bar anywhere and drag it up/down (or anywhere else), exactly like the FFXI macro bar.  A quick click without dragging still fires the macro under the cursor.  The `Allow Drag` / `End Drag` buttons in the config menu toggle dragging on or off.
 - **Shortcut labels**: every button shows, in its **bottom-left corner**, the physical controller button that fires the macro (↑ ↓ ← →, Y, B, A, X...).  Labels follow your controller mapping/remaps, show on empty slots too, and toggle under **/tc → Components → Shortcut** (`ShowShortcut`).  Recast timers moved to the top-right corner so the two labels never overlap.
+- **Physical slot order** (v2.24): slots follow the controller's physical layout -- dpad left/down/right/up, then face buttons left/bottom/right/top (Xbox: X, A, B, Y; DualSense: Square, Cross, Circle, Triangle).  Saved mappings migrate once on upgrade; combo/palette/binding assignments are kept.
 
 If you already have settings from a previous tCrossBar version, open **/tc** and select the `ffxi` layout (Layouts tab) plus `LTRT Mode = Single` with `Always Show Double` unchecked (Behavior tab) to get this behavior.
 

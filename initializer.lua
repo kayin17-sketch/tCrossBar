@@ -216,4 +216,22 @@ end);
 Initializer:ApplyController();
 Initializer:ApplyLayout();
 
+--Startup diagnostics: prints the active configuration so the Ashita log
+--shows at a glance which controller/layout/mode is in effect.
+do
+    local layoutInfo = gController.Layout;
+    local inputMethod = '?';
+    if layoutInfo then
+        if layoutInfo.XInput then
+            inputMethod = 'XInput';
+        elseif layoutInfo.DirectInput then
+            inputMethod = 'DirectInput';
+        end
+    end
+    Message(string.format('Controller: %s (%s) | LTRT Mode: %s | Always Show Double: %s | Layouts: %s / %s',
+        tostring(gSettings.Controller), inputMethod,
+        tostring(gSettings.LTRTMode), tostring(gSettings.ShowDoubleDisplay),
+        tostring(gSettings.SingleLayout), tostring(gSettings.DoubleLayout)));
+end
+
 return Initializer;

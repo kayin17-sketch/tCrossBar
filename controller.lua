@@ -91,6 +91,22 @@ function controller:InitializeControls()
         end
     end
 
+    --v2.24: macro slots now follow the physical controller layout (dpad
+    --left/down/right/up, then face buttons left/bottom/right/top).  Migrate
+    --mappings saved by earlier versions once, keeping combo/palette/binding
+    --assignments.  Slot remaps are reprinted on purpose: the whole point of
+    --the upgrade is the new order.
+    if (controls.OrderVersion == nil) or (controls.OrderVersion < 2) then
+        for i = 1,8 do
+            local key = 'Macro' .. i;
+            if (self.Layout.Defaults[key] ~= nil) then
+                controls[key] = self.Layout.Defaults[key];
+            end
+        end
+        controls.OrderVersion = 2;
+        changed = true;
+    end
+
     if (changed) then
         settings.save();
     end
