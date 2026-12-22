@@ -18,6 +18,7 @@ T = function(t) return wrapT(t) end
 
 function Error(text) print('[ERR] ' .. tostring(text)) end
 function Message(text) print('[MSG] ' .. tostring(text)) end
+function Log(...) end --Ashita log sink; diagnostics call it on mouse-down.
 
 --Stubbed modules (package.loaded so require() picks them up deterministically).
 package.loaded['d3d8'] = {

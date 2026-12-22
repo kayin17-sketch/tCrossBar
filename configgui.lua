@@ -386,14 +386,10 @@ function exposed:Render()
         end
     end
 
-    if state.IsOpen[1] then
-        self.ForceDisplay = state.DragTarget;
-    else
-        self.ForceDisplay = nil;
-        --AllowDrag is a persistent mode (toggled by the Allow Drag / End Drag
-        --buttons), so it is intentionally preserved when the menu closes.
-        state.DragTarget = nil;
-    end
+    --Drag mode is persistent: keep the drag target pinned (bar visible and
+    --grabbable) whether the menu is open or closed. Closing /tc must not
+    --silently drop drag mode; only End Drag clears it.
+    self.ForceDisplay = state.DragTarget;
 end
 
 function exposed:Show()
@@ -401,7 +397,8 @@ function exposed:Show()
     GetLayouts();
     state.ForceTab = true;
     state.IsOpen = { true };
-    state.DragTarget = nil;
+    --DragTarget intentionally survives menu open/close: drag mode is only
+    --ended by End Drag, so the button label and the pinned bar stay in sync.
 end
 
 return exposed;

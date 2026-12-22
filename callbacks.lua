@@ -100,7 +100,15 @@ ashita.events.register('d3d_present', 'd3d_present_cb', function ()
 
     renderTarget = nil;
     if (gConfigGUI.ForceDisplay) then
-        gConfigGUI.ForceDisplay:Render(1);
+        --Drag mode keeps the bar pinned and visible even after the config
+        --menu closes. Render the live group (L2/R2 still switch pages while
+        --dragging); state 0 (no trigger held) falls back to group 1 so the
+        --bar never hides mid-drag.
+        local fstate = gController:GetMacroState();
+        if (fstate == 0) then
+            fstate = 1;
+        end
+        gConfigGUI.ForceDisplay:Render(fstate);
         renderTarget = gConfigGUI.ForceDisplay;
         return;
     end
@@ -126,6 +134,9 @@ ashita.events.register('d3d_present', 'd3d_present_cb', function ()
             renderTarget = gDoubleDisplay;
         elseif (gSettings.LTRTMode == 'HalfDouble') then
             gDoubleDisplay:Render(macroState, true);
+            --HalfDouble still owns the mouse: without this the press would
+            --have no renderTarget and dragging/clicking would silently die.
+            renderTarget = gDoubleDisplay;
             return;
         end
     end
@@ -135,6 +146,20 @@ end);
 
 local mouseDown;
 ashita.events.register('mouse', 'mouse_cb', function (e)
+    if (e.message == 513) then
+        --One-shot diagnostic: the in-game log shows exactly why a press did
+        --or did not start a drag (target, visibility, drag mode).
+        local tgt = renderTarget;
+        local name = 'nil';
+        if tgt == gSingleDisplay then
+            name = 'single';
+        elseif tgt == gDoubleDisplay then
+            name = 'double';
+        end
+        Log('tCrossBar: mouse-down (%.0f, %.0f) target=%s visible=%s allowdrag=%s',
+            e.x, e.y, name, tostring(tgt and tgt.Visible), tostring(tgt and tgt.AllowDrag));
+    end
+
     if (renderTarget ~= nil) then
         renderTarget:HandleMouse(e);
     end

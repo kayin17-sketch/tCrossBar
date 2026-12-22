@@ -218,13 +218,21 @@ function SingleDisplay:HandleMouse(e)
         return;
     end
 
-    if (self.AllowDrag) and (e.message == 513) and self:DragTest(e) then
-        dragActive = true;
-        dragMoved = 0;
-        dragPosition[1] = e.x;
-        dragPosition[2] = e.y;
-        e.blocked = true;
-        return;
+    if (self.AllowDrag) and (e.message == 513) then
+        local hit = self:DragTest(e);
+        --Diagnostic: press point vs the grabbable region, so the in-game log
+        --shows why a drag did or did not start.
+        local pos = gSettings.SinglePosition;
+        Log('tCrossBar: dragtest=%s press=(%.0f, %.0f) pos=(%.0f, %.0f) panel=%.0fx%.0f',
+            tostring(hit), e.x, e.y, pos[1], pos[2], self.Layout.Panel.Width, self.Layout.Panel.Height);
+        if hit then
+            dragActive = true;
+            dragMoved = 0;
+            dragPosition[1] = e.x;
+            dragPosition[2] = e.y;
+            e.blocked = true;
+            return;
+        end
     end
 
     if (e.message == 513) and (gSettings.ClickToActivate) then

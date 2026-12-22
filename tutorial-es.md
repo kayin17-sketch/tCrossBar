@@ -107,12 +107,16 @@ Cierra `/tc` cuando termines.
 ### Mover la barra
 - **Arrastra la barra desde cualquier punto** (como la barra de macros de
   FFXI) hacia arriba/abajo donde la quieras. La posición se guarda sola.
-- La barra solo es visible mientras mantienes L2/R2 (modo `Single`), así
-  que para moverla tienes dos opciones:
-  1. **Mantén L2 o R2** (la barra aparece) y arrastra con el ratón.
-  2. `/tc` → *Layouts* → **Allow Drag**: la barra se fija visible y puedes
-     arrastrarla con el menú abierto; **End Drag** para terminar.
+- `/tc` → *Layouts* → **Allow Drag**: la barra **se fija visible** (aunque
+  cierres el menú) y puedes arrastrarla en cualquier momento, sin mantener
+  L2/R2. L2/R2 sigue cambiando de página mientras arrastras. **End Drag**
+  devuelve la barra al modo normal (visible solo con L2/R2).
+- Sin Allow Drag: **mantén L2 o R2** (la barra aparece) y arrastra con el
+  ratón.
 - Un **clic rápido** sin arrastrar activa el macro del hueco (ClickToActivate).
+- Si algo no responde, la cola del log (`windower`/consola de Ashita) muestra
+  líneas `tCrossBar: mouse-down …` y `tCrossBar: dragtest=…` con el punto
+  pulsado, la posición de la barra y sus dimensiones.
 
 ### Otros
 - `/tc hide` → oculta/muestra la interfaz sin dejar de activar macros.
